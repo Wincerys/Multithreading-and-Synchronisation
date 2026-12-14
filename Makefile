@@ -1,33 +1,32 @@
-# Compiler
-CXX = g++
-CXXFLAGS = -Wall -Werror
+CXX      ?= g++
+CXXFLAGS ?= -Wall -Wextra -Werror -std=c++17 -O2
+# Every build needs pthreads. `override` keeps the flag even when CXXFLAGS is
+# set on the command line (e.g. `make CXXFLAGS=-g`).
+override CXXFLAGS += -pthread
 
-# Directories
-TASK1_DIR = Task1
-TASK2_DIR = Task2
+MMCOPIER := Task1/mmcopier
+MSCOPIER := Task2/mscopier
 
-# Executable names
-MMCOPIER = mmcopier
-MSCOPIER = mscopier
+TSAN_FLAGS := -Wall -Wextra -Werror -std=c++17 -O1 -g -fsanitize=thread
 
-# All build
-all: $(TASK1_DIR)/$(MMCOPIER) $(TASK2_DIR)/$(MSCOPIER)
+.PHONY: all clean test tsan
 
-# Task1: Build mmcopier
-$(TASK1_DIR)/$(MMCOPIER): $(TASK1_DIR)/$(MMCOPIER).o
-	$(CXX) $(CXXFLAGS) -o $@ $^
+all: $(MMCOPIER) $(MSCOPIER)
 
-$(TASK1_DIR)/$(MMCOPIER).o: $(TASK1_DIR)/$(MMCOPIER).cpp
-	$(CXX) $(CXXFLAGS) -c -o $@ $<
+$(MMCOPIER): Task1/mmcopier.cpp
+	$(CXX) $(CXXFLAGS) -o $@ $<
 
-# Task2: Build mscopier
-$(TASK2_DIR)/$(MSCOPIER): $(TASK2_DIR)/$(MSCOPIER).o
-	$(CXX) $(CXXFLAGS) -o $@ $^
+$(MSCOPIER): Task2/mscopier.cpp
+	$(CXX) $(CXXFLAGS) -o $@ $<
 
-$(TASK2_DIR)/$(MSCOPIER).o: $(TASK2_DIR)/$(MSCOPIER).cpp
-	$(CXX) $(CXXFLAGS) -c -o $@ $<
+# Build, then run both copiers against known inputs and compare the output
+test: all
+	./run_tests.sh
 
-# Clean build artifacts
+# Rebuild with ThreadSanitizer and run the tests to catch data races
+tsan: clean
+	$(MAKE) CXXFLAGS="$(TSAN_FLAGS)" test
+
 clean:
-	rm -f $(TASK1_DIR)/*.o $(TASK1_DIR)/$(MMCOPIER)
-	rm -f $(TASK2_DIR)/*.o $(TASK2_DIR)/$(MSCOPIER)
+	rm -f $(MMCOPIER) $(MSCOPIER) Task1/*.o Task2/*.o
+	rm -rf test-out
