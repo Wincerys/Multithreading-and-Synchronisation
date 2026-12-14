@@ -1,0 +1,8 @@
+# Linux project: keep sources, scripts and text data with LF endings in every checkout
+*.cpp    text eol=lf
+*.h      text eol=lf
+*.sh     text eol=lf
+*.md     text eol=lf
+*.txt    text eol=lf
+*.yml    text eol=lf
+Makefile text eol=lf
