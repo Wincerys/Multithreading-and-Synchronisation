@@ -1,23 +1,22 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Prints <number_of_lines> random lines from a word list, to make test input
+# for mscopier:
+#   ./generate_text.sh 50000 > input.txt
+#   ./generate_text.sh 50000 my_words.txt > input.txt
+set -eu
 
-# Check if the correct number of arguments was provided
-if [ "$#" -ne 1 ]; then
-    echo "Usage: $0 <number_of_lines>"
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+    echo "Usage: $0 <number_of_lines> [word_list]" >&2
     exit 1
 fi
 
-n=$1
-#output_file=$2
-dictionary="wordlist.10000"  # Path to the dictionary file
+lines=$1
+dictionary=${2:-"$(dirname "$0")/dictionary.txt"}
 
-# Check if the dictionary file exists
 if [ ! -f "$dictionary" ]; then
-    echo "Dictionary file does not exist at $dictionary"
+    echo "Word list not found: $dictionary" >&2
     exit 1
 fi
 
-# Generate the file with n random lines from the dictionary
-# echo "Generated file '$output_file' with $n lines of text."
-shuf -n "$n" "$dictionary" 
-
-
+# --repeat lets the output be longer than the word list
+shuf --repeat -n "$lines" "$dictionary"
